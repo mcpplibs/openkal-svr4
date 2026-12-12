@@ -10,6 +10,7 @@
 // and under ibcs-us 4.3-2, where a program of the interface that replaces its
 // image stays in the emulation (README, "Where it was run").
 #include "common.h"
+#include "general.h"
 #include <openkal/space.h>
 
 namespace {
@@ -112,9 +113,9 @@ char** with_preference(const char** given, const kal_uintptr* lens, kal_uintptr 
 
 extern "C" {
 
-kal_uintptr kal_process_props(void) {
+kal_uintptr oks_process_props(void) {
     return KAL_PROCESS_PROP_TERMINATE | KAL_PROCESS_PROP_STREAM_PASSING | KAL_PROCESS_PROP_EXIT_STATUS
-         | KAL_PROCESS_PROP_CHANNEL | KAL_PROCESS_PROP_NULL_STREAMS | KAL_PROCESS_PROP_JOB;
+         | KAL_PROCESS_PROP_PIPE | KAL_PROCESS_PROP_NULL_STREAMS | KAL_PROCESS_PROP_JOB;
 }
 
 int kal_process_spawn(const kal_spawn* how, const char* path, kal_uintptr path_len,
@@ -206,7 +207,7 @@ int kal_process_spawn(const kal_spawn* how, const char* path, kal_uintptr path_l
         kal_process gone{ index + 1 };
         int status = 0, terminated = 0;
         kal_process_wait(gone, &status, &terminated);
-        kal_process_close(gone);
+        oks_process_close(gone);
         return oks::translate(why);
     }
     if (how->job && how->job->h == 0) how->job->h = static_cast<kal_uintptr>(pid);
@@ -244,14 +245,14 @@ int kal_process_terminate(kal_process p) {
     const auto r = oks::call(oks::nr::kill, s->pid, oks::SIGKILL);
     return r.failed() && r.error != oks::ESRCH ? oks::translate(r.error) : kal_ok;
 }
-void kal_process_close(kal_process p) { if (started* s = of(p)) s->used = false; }
+void oks_process_close(kal_process p) { if (started* s = of(p)) s->used = false; }
 
 // openkal.space: A CONTEXT IN A COPY OF THE CALLER'S SPACE IS `fork' WITH A
 // FUNCTION TO RUN. The copy is the kernel's own, of memory and of handles alike;
 // the started context runs on its copy of the caller's stack, so the stack the
 // caller provides is not needed (openkal/space.h allows this), and returning
 // from `entry' ends it with status 0. It is a process: kal_process_wait,
-// kal_process_terminate and kal_process_close apply, through the same table as
+// kal_process_terminate and oks_process_close apply, through the same table as
 // a started program. The handles are copied with the memory. Whether a store to
 // the copy can fail after the call is the environment's: the row runs on the
 // system's kernel and under ibcs-us, whose copy is Linux's, which completes it
@@ -273,7 +274,7 @@ int kal_space_start(void (*entry)(void*), void* arg, void*, kal_process* out) {
     *out = kal_process{ index + 1 };
     return kal_ok;
 }
-kal_uintptr kal_space_props(void) { return KAL_SPACE_PROP_CLONE_HANDLES | KAL_SPACE_PROP_DEFERRED_COPY; }
+kal_uintptr oks_space_props(void) { return KAL_SPACE_PROP_CLONE_HANDLES | KAL_SPACE_PROP_DEFERRED_COPY; }
 
 // A JOB IS A PROCESS GROUP (`pgrpsys', whose fifth function is setpgid): a
 // program that enters one with a zero handle forms it and is its leader.
@@ -289,7 +290,7 @@ int kal_process_job_terminate(kal_job j) {
     const auto r = oks::call(oks::nr::kill, -static_cast<word>(j.h), oks::SIGKILL);
     return r.failed() ? oks::translate(r.error) : kal_ok;
 }
-void kal_process_job_close(kal_job) {}
+void oks_job_close(kal_job) {}
 // What the properties do not claim reports so (openkal clause 6.2).
 int kal_process_job_create(kal_job*, char*, kal_uintptr, kal_uintptr*) { return kal_err_not_supported; }
 int kal_process_job_open(const char*, kal_uintptr, kal_job*) { return kal_err_not_supported; }
@@ -300,7 +301,7 @@ int kal_process_job_limit(kal_job, kal_uintptr, kal_u64) { return kal_err_not_su
 // A CHANNEL IS A PIPE: `mine' the end that reads, `theirs' the end that writes (openkal 0.17).
 // The system's pipe is a STREAMS pipe whose two ends both read and write; ibcs-us's is Linux's,
 // whose first end reads. Each is closed in a started program unless it is placed there.
-int kal_process_channel(kal_stream* mine, kal_stream* theirs) {
+int kal_process_pipe(kal_stream* mine, kal_stream* theirs) {
     if (!mine || !theirs) return kal_err_invalid;
     const auto pp = oks::call(oks::nr::pipe);
     if (pp.failed()) return oks::translate(pp.error);
@@ -309,7 +310,7 @@ int kal_process_channel(kal_stream* mine, kal_stream* theirs) {
     *mine = kal_stream{ oks::pack(r) }; *theirs = kal_stream{ oks::pack(w) };
     return kal_ok;
 }
-void kal_process_channel_close(kal_stream s) { const int fd = oks::unpack(s.h); if (fd >= 0) oks::call(oks::nr::close, fd); }
+void oks_pipe_close(kal_stream s) { const int fd = oks::unpack(s.h); if (fd >= 0) oks::call(oks::nr::close, fd); }
 // No request to end reaches a program here (the property is not claimed), so there is none
 // whose manner could be reproduced (openkal/process.h).
 const kal_u32* kal_process_stop_requested(void) { static const kal_u32 never = 0; return &never; }

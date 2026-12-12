@@ -1,6 +1,7 @@
 // openkal.fs on the calls the systems share: `open', `stat', `lstat', `fstat',
 // `getdents', `mkdir', `rmdir', `unlink', `rename', `utime', `chmod', `fcntl'.
 #include "common.h"
+#include "general.h"
 
 namespace {
 using oks::word;
@@ -290,7 +291,7 @@ int kal_fs_open_dir(kal_dir base, const char* name, kal_uintptr len, kal_dir* ou
     }
     return kal_err_no_memory;
 }
-void kal_fs_close_dir(kal_dir d) {
+void oks_fs_close_dir(kal_dir d) {
     const int i = slot_of(d);
     if (i >= 2) g_used[i] = false;
 }
@@ -316,12 +317,12 @@ int kal_fs_open(kal_dir base, const char* name, kal_uintptr len, kal_uintptr f, 
     *out = kal_file{ oks::pack(static_cast<int>(r.value)) };
     return kal_ok;
 }
-void kal_fs_close_file(kal_file f) {
+void oks_fs_close_file(kal_file f) {
     if (!f.h) return;
     forget(oks::unpack(f.h));
     oks::call(oks::nr::close, oks::unpack(f.h));
 }
-kal_stream kal_fs_stream(kal_file f) { return kal_stream{ f.h }; }
+kal_stream oks_fs_stream(kal_file f) { return kal_stream{ f.h }; }
 
 int kal_fs_seek(kal_file f, kal_i64 offset, int whence, kal_u64* result) {
     const int fd = oks::unpack(f.h);

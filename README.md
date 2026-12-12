@@ -14,6 +14,15 @@ serves = ["i686-svr4-musl"]
 layers = { "kernel-abi" = { name = "openkal-svr4", version = "0.3.0", features = ["standalone"] } }
 ```
 
+
+## What 0.4.0 changes (openkal 0.27)
+
+openkal 0.27 converges the surface (its `docs/model.md` is the model, `docs/migration/0.27.md` the
+names), and this implementation follows it; nothing behaves differently. `src/general.cpp` holds the
+general operations: `kal_close` and `kal_stream_of` dispatch on a handle's kind, `kal_props` on an
+interface's position, to the unit that implements each. What 0.26.3 added to `openkal.process` and this
+implementation does not claim --- the terminal's foreground --- is refused with `kal_err_not_supported`.
+
 ## What 0.3 adds: programs that start programs
 
 `openkal.process` and `openkal.space` are claimed. A program starts another (`fork`,

@@ -1,6 +1,7 @@
 // The beginning of the program, and the interfaces that need no table: abort,
 // stream, env, time and memory.
 #include "common.h"
+#include "general.h"
 
 namespace oks {
 int    g_argc = 0;
@@ -210,7 +211,7 @@ void kal_time_sleep(kal_duration ns) {
         ms -= static_cast<kal_duration>(step);
     }
 }
-kal_uintptr kal_time_props(void) { return KAL_TIME_PROP_WALL_AVAILABLE; }
+kal_uintptr oks_time_props(void) { return KAL_TIME_PROP_WALL_AVAILABLE; }
 
 // ===================================================================== memory
 //
