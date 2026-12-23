@@ -1,3 +1,6 @@
+> [!WARNING]
+> This repository has moved to [openkal-org/openkal-svr4](https://github.com/openkal-org/openkal-svr4), where it is maintained; this one gets no new releases.
+
 # openkal-svr4
 
 An implementation of [openkal](https://github.com/mcpplibs/openkal) for UNIX System V
